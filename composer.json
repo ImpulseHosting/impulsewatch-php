@@ -1,0 +1,41 @@
+{
+    "name": "impulsewatch/impulsewatch-php",
+    "description": "Official zero-dependency PHP 8.1+ SDK for ImpulseWatch uptime monitoring, cron heartbeats, maintenance windows, and signed webhooks.",
+    "type": "library",
+    "homepage": "https://docs.impulsewatch.io/developers/sdks",
+    "license": "MIT",
+    "keywords": [
+        "impulsewatch",
+        "monitoring",
+        "uptime",
+        "heartbeat",
+        "cron",
+        "webhooks",
+        "sdk"
+    ],
+    "authors": [
+        {
+            "name": "Practical Objects, LLC dba Impulse Hosting",
+            "email": "support@impulsehosting.com",
+            "homepage": "https://impulsewatch.io"
+        }
+    ],
+    "support": {
+        "docs": "https://docs.impulsewatch.io/developers/sdks",
+        "issues": "https://github.com/ImpulseHosting/impulsewatch-php/issues",
+        "source": "https://github.com/ImpulseHosting/impulsewatch-php"
+    },
+    "require": {
+        "php": ">=8.1",
+        "ext-curl": "*",
+        "ext-json": "*"
+    },
+    "autoload": {
+        "psr-4": {
+            "ImpulseWatch\\Sdk\\": "src/"
+        }
+    },
+    "scripts": {
+        "test": "php tests/SdkTest.php"
+    }
+}
