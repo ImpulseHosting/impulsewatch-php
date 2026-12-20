@@ -77,19 +77,29 @@ final class Client
         string $message = ''
     ): array {
         $safeToken = self::safeSegment($token, 'heartbeat token');
-        $params = [];
-        if ($status !== '' && $status !== 'ok') {
-            $params['status'] = $status;
+        $cleanStatus = strtolower(trim($status));
+        $suffix = '';
+        if ($cleanStatus === 'fail' || $cleanStatus === 'start' || $cleanStatus === 'log') {
+            $suffix = '/' . $cleanStatus;
+        } elseif (ctype_digit($cleanStatus)) {
+            $code = (int) $cleanStatus;
+            if ($code >= 1 && $code <= 255) {
+                $suffix = '/' . $code;
+            }
         }
+        $params = [];
         if ($durationMs !== null) {
             $params['duration_ms'] = (string) max(0, $durationMs);
         }
-        if ($message !== '') {
-            $params['msg'] = substr($message, 0, 200);
-        }
         $qs = $params !== [] ? '?' . http_build_query($params) : '';
-        $url = $this->heartbeatBaseUrl . '/ping/' . $safeToken . $qs;
-        $resp = $this->send('POST', $url, ['User-Agent' => 'impulsewatch-php-sdk/1.0.0'], '');
+        $url = $this->heartbeatBaseUrl . '/ping/' . $safeToken . $suffix . $qs;
+        $headers = ['User-Agent' => 'impulsewatch-php-sdk/1.1.0'];
+        $body = '';
+        if ($message !== '') {
+            $headers['Content-Type'] = 'text/plain; charset=utf-8';
+            $body = substr($message, 0, 200);
+        }
+        $resp = $this->send('POST', $url, $headers, $body);
         if ($resp['status'] < 200 || $resp['status'] >= 300) {
             throw new RuntimeException('Heartbeat ping failed with HTTP ' . $resp['status'], $resp['status']);
         }
@@ -136,7 +146,7 @@ final class Client
         $headers = [
             'Authorization' => 'Bearer ' . $this->apiKey,
             'Accept'        => 'application/json',
-            'User-Agent'    => 'impulsewatch-php-sdk/1.0.0',
+            'User-Agent'    => 'impulsewatch-php-sdk/1.1.0',
         ];
         $encoded = null;
         if ($body !== null) {
@@ -146,9 +156,14 @@ final class Client
         $resp = $this->send(strtoupper($method), $this->baseUrl . $path, $headers, $encoded);
         $decoded = $resp['body'] !== '' ? json_decode($resp['body'], true) : [];
         if ($resp['status'] < 200 || $resp['status'] >= 300) {
-            $msg = is_array($decoded) && isset($decoded['error'])
-                ? (string) $decoded['error']
-                : 'ImpulseWatch API HTTP ' . $resp['status'];
+            $msg = 'ImpulseWatch API HTTP ' . $resp['status'];
+            if (is_array($decoded)) {
+                if (isset($decoded['error']) && (string) $decoded['error'] !== '') {
+                    $msg = (string) $decoded['error'];
+                } elseif (isset($decoded['message']) && (string) $decoded['message'] !== '') {
+                    $msg = (string) $decoded['message'];
+                }
+            }
             throw new RuntimeException($msg, $resp['status']);
         }
         return is_array($decoded) ? $decoded : [];
@@ -205,19 +220,87 @@ final class Client
      * @return array<string,mixed>
      */
     public function createMaintenanceWindow(
-        string $title,
-        string $startsAt,
-        string $endsAt,
+        string $name = '',
+        string $startsAt = '',
+        string $endsAt = '',
         array $monitorIds = [],
-        string $message = ''
+        string $message = '',
+        ?string $title = null
     ): array {
-        return $this->request('POST', '/v1/maintenance-windows', [
-            'title'       => $title,
+        $resolvedName = trim($name !== '' ? $name : (string) ($title ?? ''));
+        $payload = [
+            'name'        => $resolvedName,
             'starts_at'   => $startsAt,
             'ends_at'     => $endsAt,
-            'monitor_ids' => $monitorIds,
-            'message'     => $message,
-        ]);
+            'monitor_ids' => array_values($monitorIds),
+        ];
+        if ($message !== '') {
+            $payload['message'] = $message;
+        }
+        return $this->request('POST', '/v1/maintenance-windows', $payload);
+    }
+
+    /** @return array<string,mixed> */
+    public function getIntelligenceStatus(): array
+    {
+        return $this->request('GET', '/v1/intelligence/status');
+    }
+
+    /** @return array<string,mixed> */
+    public function listAnomalies(string $status = 'open', string $kind = '', int $limit = 50): array
+    {
+        $q = ['status' => $status !== '' ? $status : 'open', 'limit' => max(1, min(200, $limit))];
+        if ($kind !== '') {
+            $q['kind'] = $kind;
+        }
+        return $this->request('GET', '/v1/anomalies?' . http_build_query($q));
+    }
+
+    /** @return array<string,mixed> */
+    public function listBriefs(
+        int $limit = 25,
+        string $incidentId = '',
+        string $anomalyId = '',
+        string $deployId = ''
+    ): array {
+        $q = ['limit' => max(1, min(100, $limit))];
+        if ($incidentId !== '') {
+            $q['incident_id'] = $incidentId;
+        }
+        if ($anomalyId !== '') {
+            $q['anomaly_id'] = $anomalyId;
+        }
+        if ($deployId !== '') {
+            $q['deploy_id'] = $deployId;
+        }
+        return $this->request('GET', '/v1/intelligence/briefs?' . http_build_query($q));
+    }
+
+    /**
+     * @param array<string,mixed> $payload
+     * @return array<string,mixed>
+     */
+    public function analyze(array $payload = []): array
+    {
+        return $this->request('POST', '/v1/intelligence/analyze', array_merge(['trigger_source' => 'sdk_php'], $payload));
+    }
+
+    /**
+     * @param array<string,mixed> $payload
+     * @return array<string,mixed>
+     */
+    public function recordDeploy(array $payload): array
+    {
+        return $this->request('POST', '/v1/deploys', $payload);
+    }
+
+    /**
+     * @param array<string,mixed> $payload
+     * @return array<string,mixed>
+     */
+    public function auditSetup(array $payload): array
+    {
+        return $this->request('POST', '/v1/intelligence/audit-setup', array_merge(['trigger_source' => 'sdk_php'], $payload));
     }
 
     private static function safeSegment(string $value, string $label): string
