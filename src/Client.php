@@ -93,7 +93,7 @@ final class Client
         }
         $qs = $params !== [] ? '?' . http_build_query($params) : '';
         $url = $this->heartbeatBaseUrl . '/ping/' . $safeToken . $suffix . $qs;
-        $headers = ['User-Agent' => 'impulsewatch-php-sdk/1.1.0'];
+        $headers = ['User-Agent' => 'impulsewatch-php-sdk/1.2.0'];
         $body = '';
         if ($message !== '') {
             $headers['Content-Type'] = 'text/plain; charset=utf-8';
@@ -146,7 +146,7 @@ final class Client
         $headers = [
             'Authorization' => 'Bearer ' . $this->apiKey,
             'Accept'        => 'application/json',
-            'User-Agent'    => 'impulsewatch-php-sdk/1.1.0',
+            'User-Agent'    => 'impulsewatch-php-sdk/1.2.0',
         ];
         $encoded = null;
         if ($body !== null) {
@@ -301,6 +301,92 @@ final class Client
     public function auditSetup(array $payload): array
     {
         return $this->request('POST', '/v1/intelligence/audit-setup', array_merge(['trigger_source' => 'sdk_php'], $payload));
+    }
+
+    /**
+     * @param array<string,mixed> $payload
+     * @return array<string,mixed>
+     */
+    public function askPulse(array $payload): array
+    {
+        return $this->request('POST', '/v1/intelligence/copilot', $payload);
+    }
+
+    /**
+     * @return array<string,mixed>
+     */
+    public function listAgents(): array
+    {
+        return $this->request('GET', '/v1/agents');
+    }
+
+    /**
+     * @return array<string,mixed>
+     */
+    public function listDatabases(): array
+    {
+        return $this->request('GET', '/v1/databases');
+    }
+
+    /**
+     * @return array<string,mixed>
+     */
+    public function getDatabase(string $databaseId, string $range = '24h'): array
+    {
+        $cleanRange = in_array($range, ['6h', '24h', '7d', '30d'], true) ? $range : '24h';
+        return $this->request('GET', '/v1/databases/' . self::safeSegment($databaseId, 'databaseId') . '?range=' . rawurlencode($cleanRange));
+    }
+
+    /**
+     * @param array<string,mixed> $payload
+     * @return array<string,mixed>
+     */
+    public function testDatabaseConnection(array $payload): array
+    {
+        return $this->request('POST', '/v1/databases/test', $payload);
+    }
+
+    /**
+     * @param array<string,mixed> $payload
+     * @return array<string,mixed>
+     */
+    public function createDatabase(array $payload): array
+    {
+        return $this->request('POST', '/v1/databases', $payload);
+    }
+
+    /**
+     * @param array<string,mixed> $payload
+     * @return array<string,mixed>
+     */
+    public function updateDatabase(string $databaseId, array $payload): array
+    {
+        return $this->request('PATCH', '/v1/databases/' . self::safeSegment($databaseId, 'databaseId'), $payload);
+    }
+
+    /**
+     * @return array<string,mixed>
+     */
+    public function deleteDatabase(string $databaseId): array
+    {
+        return $this->request('DELETE', '/v1/databases/' . self::safeSegment($databaseId, 'databaseId'));
+    }
+
+    /**
+     * @return array<string,mixed>
+     */
+    public function pollDatabase(string $databaseId): array
+    {
+        return $this->request('POST', '/v1/databases/' . self::safeSegment($databaseId, 'databaseId') . '/poll', []);
+    }
+
+    /**
+     * @param array<string,mixed> $payload
+     * @return array<string,mixed>
+     */
+    public function runDatabaseCommand(string $databaseId, array $payload): array
+    {
+        return $this->request('POST', '/v1/databases/' . self::safeSegment($databaseId, 'databaseId') . '/psql', $payload);
     }
 
     private static function safeSegment(string $value, string $label): string

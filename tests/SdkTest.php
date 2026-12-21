@@ -106,4 +106,26 @@ try {
 }
 assertTrue($parsedMsg === 'validation failed', 'request parses message error field');
 
+$beforeDb = count($calls);
+$client->listDatabases();
+$client->getDatabase('db_99', '7d');
+$client->testDatabaseConnection(['engine' => 'postgres', 'dsn' => 'postgres://ro:pw@db.example.com:5432/app?sslmode=require']);
+$client->createDatabase(['name' => 'Prod PG', 'engine' => 'postgres', 'alert_preset' => 'intermediate']);
+$client->updateDatabase('db_99', ['alert_preset' => 'full']);
+$client->pollDatabase('db_99');
+$client->runDatabaseCommand('db_99', ['command' => '\\di', 'read_only' => true]);
+$client->deleteDatabase('db_99');
+$client->askPulse(['message' => 'Diagnose', 'cache_key' => 'db_diag:db_99:1', 'ephemeral' => true]);
+$client->listAgents();
+
+assertTrue(str_ends_with($calls[$beforeDb]['url'], '/v1/databases'), 'listDatabases hits /v1/databases');
+assertTrue(str_ends_with($calls[$beforeDb + 1]['url'], '/v1/databases/db_99?range=7d'), 'getDatabase passes range');
+assertTrue(str_ends_with($calls[$beforeDb + 2]['url'], '/v1/databases/test'), 'testDatabaseConnection hits /v1/databases/test');
+assertTrue($calls[$beforeDb + 4]['method'] === 'PATCH', 'updateDatabase uses PATCH');
+assertTrue(str_ends_with($calls[$beforeDb + 5]['url'], '/v1/databases/db_99/poll'), 'pollDatabase hits /poll');
+assertTrue(str_ends_with($calls[$beforeDb + 6]['url'], '/v1/databases/db_99/psql'), 'runDatabaseCommand hits /psql');
+assertTrue($calls[$beforeDb + 7]['method'] === 'DELETE', 'deleteDatabase uses DELETE');
+assertTrue(str_ends_with($calls[$beforeDb + 8]['url'], '/v1/intelligence/copilot'), 'askPulse hits /v1/intelligence/copilot');
+assertTrue(str_ends_with($calls[$beforeDb + 9]['url'], '/v1/agents'), 'listAgents hits /v1/agents');
+
 echo "ImpulseWatch PHP SDK tests: ALL PASSED\n";
