@@ -93,7 +93,7 @@ final class Client
         }
         $qs = $params !== [] ? '?' . http_build_query($params) : '';
         $url = $this->heartbeatBaseUrl . '/ping/' . $safeToken . $suffix . $qs;
-        $headers = ['User-Agent' => 'impulsewatch-php-sdk/1.2.0'];
+        $headers = ['User-Agent' => 'impulsewatch-php-sdk/1.3.0'];
         $body = '';
         if ($message !== '') {
             $headers['Content-Type'] = 'text/plain; charset=utf-8';
@@ -146,7 +146,7 @@ final class Client
         $headers = [
             'Authorization' => 'Bearer ' . $this->apiKey,
             'Accept'        => 'application/json',
-            'User-Agent'    => 'impulsewatch-php-sdk/1.2.0',
+            'User-Agent'    => 'impulsewatch-php-sdk/1.3.0',
         ];
         $encoded = null;
         if ($body !== null) {
@@ -176,9 +176,45 @@ final class Client
     }
 
     /** @return array<string,mixed> */
+    public function listLocations(): array
+    {
+        return $this->request('GET', '/v1/locations');
+    }
+
+    /** @return array<string,mixed> */
     public function listMonitors(): array
     {
         return $this->request('GET', '/v1/monitors');
+    }
+
+    /** @return array<string,mixed> */
+    public function getMonitor(string $monitorId): array
+    {
+        return $this->request('GET', '/v1/monitors/' . self::safeSegment($monitorId, 'monitorId'));
+    }
+
+    /**
+     * @param array<string,mixed> $payload
+     * @return array<string,mixed>
+     */
+    public function createMonitor(array $payload): array
+    {
+        return $this->request('POST', '/v1/monitors', $payload);
+    }
+
+    /**
+     * @param array<string,mixed> $payload
+     * @return array<string,mixed>
+     */
+    public function updateMonitor(string $monitorId, array $payload): array
+    {
+        return $this->request('PATCH', '/v1/monitors/' . self::safeSegment($monitorId, 'monitorId'), $payload);
+    }
+
+    /** @return array<string,mixed> */
+    public function deleteMonitor(string $monitorId): array
+    {
+        return $this->request('DELETE', '/v1/monitors/' . self::safeSegment($monitorId, 'monitorId'));
     }
 
     /** @return array<string,mixed> */
@@ -194,9 +230,33 @@ final class Client
     }
 
     /** @return array<string,mixed> */
+    public function testMonitor(string $monitorId): array
+    {
+        return $this->request('POST', '/v1/monitors/' . self::safeSegment($monitorId, 'monitorId') . '/test', []);
+    }
+
+    /** @return array<string,mixed> */
+    public function getMonitorMetrics(string $monitorId, string $range = '24h'): array
+    {
+        return $this->request('GET', '/v1/monitors/' . self::safeSegment($monitorId, 'monitorId') . '/metrics?range=' . rawurlencode($range));
+    }
+
+    /** @return array<string,mixed> */
+    public function getMonitorSLA(string $monitorId): array
+    {
+        return $this->request('GET', '/v1/monitors/' . self::safeSegment($monitorId, 'monitorId') . '/sla');
+    }
+
+    /** @return array<string,mixed> */
     public function listIncidents(int $limit = 25): array
     {
         return $this->request('GET', '/v1/incidents?limit=' . max(1, min(200, $limit)));
+    }
+
+    /** @return array<string,mixed> */
+    public function diagnoseIncident(string $incidentId): array
+    {
+        return $this->request('GET', '/v1/incidents/' . self::safeSegment($incidentId, 'incidentId') . '/diagnose');
     }
 
     /** @return array<string,mixed> */
@@ -210,9 +270,52 @@ final class Client
     }
 
     /** @return array<string,mixed> */
+    public function listAlertChannels(): array
+    {
+        return $this->request('GET', '/v1/alert-channels');
+    }
+
+    /** @return array<string,mixed> */
+    public function listEscalationPolicies(): array
+    {
+        return $this->request('GET', '/v1/escalation-policies');
+    }
+
+    /** @return array<string,mixed> */
     public function listStatusPages(): array
     {
         return $this->request('GET', '/v1/status-pages');
+    }
+
+    /** @return array<string,mixed> */
+    public function listMaintenanceWindows(): array
+    {
+        return $this->request('GET', '/v1/maintenance-windows');
+    }
+
+    /** @return array<string,mixed> */
+    public function deleteMaintenanceWindow(string $windowId): array
+    {
+        return $this->request('DELETE', '/v1/maintenance-windows/' . self::safeSegment($windowId, 'windowId'));
+    }
+
+    /** @return array<string,mixed> */
+    public function listAuditLogs(int $limit = 50, string $category = '', string $q = ''): array
+    {
+        $params = ['limit' => max(1, min(200, $limit))];
+        if ($category !== '') {
+            $params['category'] = $category;
+        }
+        if ($q !== '') {
+            $params['q'] = $q;
+        }
+        return $this->request('GET', '/v1/audit-log?' . http_build_query($params));
+    }
+
+    /** @return array<string,mixed> */
+    public function listScheduledReports(): array
+    {
+        return $this->request('GET', '/v1/scheduled-reports');
     }
 
     /**
@@ -387,6 +490,111 @@ final class Client
     public function runDatabaseCommand(string $databaseId, array $payload): array
     {
         return $this->request('POST', '/v1/databases/' . self::safeSegment($databaseId, 'databaseId') . '/psql', $payload);
+    }
+
+    /** @return array<string,mixed> */
+    public function listVendorCatalog(): array
+    {
+        return $this->request('GET', '/v1/vendor-radar/catalog');
+    }
+
+    /** @return array<string,mixed> */
+    public function listVendorMonitors(): array
+    {
+        return $this->request('GET', '/v1/vendor-radar/monitors');
+    }
+
+    /**
+     * @param array<string,mixed> $payload
+     * @return array<string,mixed>
+     */
+    public function createVendorMonitor(array $payload): array
+    {
+        return $this->request('POST', '/v1/vendor-radar/monitors', $payload);
+    }
+
+    /** @return array<string,mixed> */
+    public function deleteVendorMonitor(string $vendorMonitorId): array
+    {
+        return $this->request('DELETE', '/v1/vendor-radar/monitors/' . self::safeSegment($vendorMonitorId, 'vendorMonitorId'));
+    }
+
+    /** @return array<string,mixed> */
+    public function listVendorEvents(int $limit = 25): array
+    {
+        return $this->request('GET', '/v1/vendor-radar/events?limit=' . max(1, min(200, $limit)));
+    }
+
+    /** @return array<string,mixed> */
+    public function getVendorSuggestions(): array
+    {
+        return $this->request('GET', '/v1/vendor-radar/suggestions');
+    }
+
+    /** @return array<string,mixed> */
+    public function listVendorEarlyWarnings(): array
+    {
+        return $this->request('GET', '/v1/vendor-radar/early-warnings');
+    }
+
+    /** @return array<string,mixed> */
+    public function listSynthetics(): array
+    {
+        return $this->request('GET', '/v1/synthetics');
+    }
+
+    /**
+     * @param array<string,mixed> $payload
+     * @return array<string,mixed>
+     */
+    public function createSynthetic(array $payload): array
+    {
+        return $this->request('POST', '/v1/synthetics', $payload);
+    }
+
+    /** @return array<string,mixed> */
+    public function listSyntheticRuns(int $limit = 25): array
+    {
+        return $this->request('GET', '/v1/synthetics/runs?limit=' . max(1, min(100, $limit)));
+    }
+
+    /** @return array<string,mixed> */
+    public function triggerSyntheticRun(string $syntheticId): array
+    {
+        return $this->request('POST', '/v1/synthetics/' . self::safeSegment($syntheticId, 'syntheticId') . '/run', []);
+    }
+
+    /** @return array<string,mixed> */
+    public function listRumSites(): array
+    {
+        return $this->request('GET', '/v1/rum/sites');
+    }
+
+    /** @return array<string,mixed> */
+    public function getRumSummary(string $siteId, string $range = '7d'): array
+    {
+        return $this->request('GET', '/v1/rum/sites/' . self::safeSegment($siteId, 'siteId') . '/summary?range=' . rawurlencode($range));
+    }
+
+    /** @return array<string,mixed> */
+    public function listGroups(): array
+    {
+        return $this->request('GET', '/v1/groups');
+    }
+
+    /**
+     * @param array<string,mixed> $payload
+     * @return array<string,mixed>
+     */
+    public function createGroup(array $payload): array
+    {
+        return $this->request('POST', '/v1/groups', $payload);
+    }
+
+    /** @return array<string,mixed> */
+    public function deleteGroup(string $groupId): array
+    {
+        return $this->request('DELETE', '/v1/groups/' . self::safeSegment($groupId, 'groupId'));
     }
 
     private static function safeSegment(string $value, string $label): string

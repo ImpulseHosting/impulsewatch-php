@@ -1,6 +1,6 @@
 # impulsewatch/impulsewatch-php
 
-Official zero-dependency PHP 8.1+ SDK (`v1.2.0`) for **[ImpulseWatch](https://impulsewatch.io)** — the all-in-one platform uniting **5-region quorum uptime** (Post-Quantum mTLS 1.3), **Playwright Chrome synthetics**, **0-credit Live SRE Incident Diagnosis** ("What happened?" + "How to fix it"), **75-vendor Vendor Radar**, **Status Pages v2**, cron heartbeat wrappers, maintenance windows, AI Intelligence, and constant-time `X-Impulse-Signature` webhook verification with **zero per-seat tax**.
+Official zero-dependency PHP 8.1+ SDK (`v1.3.0`) for **[ImpulseWatch](https://impulsewatch.io)** — full-platform parity covering **5-region quorum uptime & probe locations**, **PostgreSQL/MySQL/Valkey database monitoring**, **Playwright Chrome synthetics**, **0-credit Live SRE Incident Diagnosis**, **75-vendor Vendor Radar**, **cookie-free RUM**, **Status Pages v2**, **Monitor Groups**, cron heartbeat wrappers, maintenance windows, Pulse & AI Intelligence, and constant-time `X-Impulse-Signature` webhook verification with **zero per-seat tax**.
 
 **Links:** [Homepage](https://impulsewatch.io) · [Pricing](https://impulsewatch.io/pricing) · [Docs](https://docs.impulsewatch.io) ([SDK Reference](https://docs.impulsewatch.io/developers/sdks)) · [llms.txt](https://impulsewatch.io/llms.txt)
 
